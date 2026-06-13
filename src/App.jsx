@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import "./App.css";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
-const PATIENT_ID = "P001";
+const DEFAULT_PATIENT_ID = "P001";
+
 function formatTime(value) {
   if (!value) return "---";
 
@@ -119,6 +120,10 @@ export default function App() {
   const [history, setHistory] = useState([]);
   const [alerts, setAlerts] = useState([]);
   const [backendStatus, setBackendStatus] = useState(null);
+
+  const [patientInput, setPatientInput] = useState(DEFAULT_PATIENT_ID);
+  const [selectedPatientId, setSelectedPatientId] = useState(DEFAULT_PATIENT_ID);
+
   const [loading, setLoading] = useState(true);
   const [lastRefresh, setLastRefresh] = useState(null);
   const [error, setError] = useState("");
@@ -128,9 +133,9 @@ export default function App() {
       setError("");
 
       const healthUrl = `${API_URL}/health`;
-     const latestUrl = `${API_URL}/api/latest?patient_id=${PATIENT_ID}`;
-const historyUrl = `${API_URL}/api/history?patient_id=${PATIENT_ID}&limit=30`;
-const alertsUrl = `${API_URL}/api/alerts?patient_id=${PATIENT_ID}&limit=20`;
+      const latestUrl = `${API_URL}/api/latest?patient_id=${selectedPatientId}`;
+      const historyUrl = `${API_URL}/api/history?patient_id=${selectedPatientId}&limit=30`;
+      const alertsUrl = `${API_URL}/api/alerts?patient_id=${selectedPatientId}&limit=20`;
 
       const [healthRes, latestRes, historyRes, alertsRes] = await Promise.all([
         fetch(healthUrl),
@@ -140,14 +145,29 @@ const alertsUrl = `${API_URL}/api/alerts?patient_id=${PATIENT_ID}&limit=20`;
       ]);
 
       const healthJson = await healthRes.json();
-      const latestJson = await latestRes.json();
-      const historyJson = await historyRes.json();
-      const alertsJson = await alertsRes.json();
+
+      let latestJson = null;
+      let historyJson = [];
+      let alertsJson = [];
+
+      if (latestRes.ok) {
+        latestJson = await latestRes.json();
+      }
+
+      if (historyRes.ok) {
+        const data = await historyRes.json();
+        historyJson = Array.isArray(data) ? data : [];
+      }
+
+      if (alertsRes.ok) {
+        const data = await alertsRes.json();
+        alertsJson = Array.isArray(data) ? data : [];
+      }
 
       setBackendStatus(healthJson);
       setLatest(latestJson);
-      setHistory(Array.isArray(historyJson) ? historyJson : []);
-      setAlerts(Array.isArray(alertsJson) ? alertsJson : []);
+      setHistory(historyJson);
+      setAlerts(alertsJson);
       setLastRefresh(new Date());
       setLoading(false);
     } catch (err) {
@@ -165,7 +185,21 @@ const alertsUrl = `${API_URL}/api/alerts?patient_id=${PATIENT_ID}&limit=20`;
     }, 2000);
 
     return () => clearInterval(timer);
-  }, []);
+  }, [selectedPatientId]);
+
+  function handleChangePatient(e) {
+    e.preventDefault();
+
+    const id = patientInput.trim().toUpperCase();
+
+    if (!id) return;
+
+    setLatest(null);
+    setHistory([]);
+    setAlerts([]);
+    setSelectedPatientId(id);
+    setLoading(true);
+  }
 
   const alertLevel = Number(latest?.alert_level || 0);
 
@@ -196,9 +230,38 @@ const alertsUrl = `${API_URL}/api/alerts?patient_id=${PATIENT_ID}&limit=20`;
         </div>
       </header>
 
+      <section className="patient-switcher">
+        <form onSubmit={handleChangePatient}>
+          <div>
+            <label>Mã bệnh nhân cần quan sát</label>
+            <p>Nhập patient_id, ví dụ: P001, P002, P003</p>
+          </div>
+
+          <div className="patient-input-group">
+            <input
+              value={patientInput}
+              onChange={(e) => setPatientInput(e.target.value)}
+              placeholder="Nhập mã bệnh nhân..."
+            />
+
+            <button type="submit">Mở hệ thống</button>
+          </div>
+        </form>
+
+        <div className="patient-current">
+          Đang xem bệnh nhân: <b>{selectedPatientId}</b>
+        </div>
+      </section>
+
       {loading && <div className="notice">Đang tải dữ liệu...</div>}
 
       {error && <div className="error">{error}</div>}
+
+      {!loading && !latest && !error && (
+        <div className="notice">
+          Chưa có dữ liệu cho bệnh nhân <b>{selectedPatientId}</b>
+        </div>
+      )}
 
       <section className={`alert-banner alert-${alertLevel}`}>
         <h2>{getAlertText(alertLevel)}</h2>
@@ -239,6 +302,10 @@ const alertsUrl = `${API_URL}/api/alerts?patient_id=${PATIENT_ID}&limit=20`;
         <h2>Trạng thái thiết bị</h2>
 
         <div className="device-grid">
+          <div>
+            <b>Patient ID:</b> {selectedPatientId}
+          </div>
+
           <div>
             <b>Device ID:</b> {latest?.device_id || "---"}
           </div>
@@ -298,13 +365,14 @@ const alertsUrl = `${API_URL}/api/alerts?patient_id=${PATIENT_ID}&limit=20`;
       </section>
 
       <section className="table-section">
-        <h2>Dữ liệu gần nhất</h2>
+        <h2>Dữ liệu gần nhất của bệnh nhân {selectedPatientId}</h2>
 
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>Thời gian</th>
+                <th>Patient</th>
                 <th>RR</th>
                 <th>HR</th>
                 <th>SpO2</th>
@@ -318,13 +386,14 @@ const alertsUrl = `${API_URL}/api/alerts?patient_id=${PATIENT_ID}&limit=20`;
             <tbody>
               {history.length === 0 && (
                 <tr>
-                  <td colSpan="8">Chưa có dữ liệu</td>
+                  <td colSpan="9">Chưa có dữ liệu</td>
                 </tr>
               )}
 
               {history.map((row) => (
                 <tr key={row.id}>
                   <td>{formatTime(row.timestamp)}</td>
+                  <td>{row.patient_id || selectedPatientId}</td>
                   <td>{row.rr}</td>
                   <td>{row.hr}</td>
                   <td>{row.spo2}</td>
@@ -340,13 +409,14 @@ const alertsUrl = `${API_URL}/api/alerts?patient_id=${PATIENT_ID}&limit=20`;
       </section>
 
       <section className="table-section">
-        <h2>Lịch sử cảnh báo</h2>
+        <h2>Lịch sử cảnh báo của bệnh nhân {selectedPatientId}</h2>
 
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>Thời gian</th>
+                <th>Patient</th>
                 <th>Mức</th>
                 <th>Loại</th>
                 <th>Nội dung</th>
@@ -356,13 +426,14 @@ const alertsUrl = `${API_URL}/api/alerts?patient_id=${PATIENT_ID}&limit=20`;
             <tbody>
               {alerts.length === 0 && (
                 <tr>
-                  <td colSpan="4">Chưa có cảnh báo được lưu</td>
+                  <td colSpan="5">Chưa có cảnh báo được lưu</td>
                 </tr>
               )}
 
               {alerts.map((row) => (
                 <tr key={row.alert_id}>
                   <td>{formatTime(row.timestamp)}</td>
+                  <td>{row.patient_id || selectedPatientId}</td>
                   <td>{row.alert_level}</td>
                   <td>{row.alert_type}</td>
                   <td>{row.message}</td>
