@@ -12,6 +12,9 @@ A small web dashboard for my graduation project, a COPD patient monitoring
 prototype. An ESP32-S3 device sends vital signs over MQTT to a Node.js backend;
 this page reads them back through the backend's REST API and shows them live.
 
+**Live demo:** https://copd-dashboard.vercel.app (it shows `OFFLINE` whenever the
+backend it talks to is not running).
+
 <!-- Add a screenshot: save it as docs/dashboard.png, then remove this line's comment marks.
 ![Dashboard screenshot](docs/dashboard.png)
 -->
@@ -82,8 +85,8 @@ The API address comes from `VITE_API_URL` and falls back to `http://localhost:30
 
 - It polls every 2 seconds instead of using WebSockets.
 - There is no login screen. The read endpoints above have no authentication in
-  the current backend, so this dashboard should only be run locally and not
-  exposed to the Internet.
+  the current backend, so use this dashboard only with demo or simulated data,
+  never with real patient data.
 - There are no automated tests yet.
 - The interface text is in Vietnamese.
 - `npm run lint` currently reports one error and one warning from the React Hooks
