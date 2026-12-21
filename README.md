@@ -12,8 +12,11 @@ A small web dashboard for my graduation project, a COPD patient monitoring
 prototype. An ESP32-S3 device sends vital signs over MQTT to a Node.js backend;
 this page reads them back through the backend's REST API and shows them live.
 
-**Live demo:** https://copd-dashboard.vercel.app (it shows `OFFLINE` whenever the
-backend it talks to is not running).
+**Live demo:** https://copd-dashboard.vercel.app
+
+> The backend runs on Render's free plan, which goes to sleep when nobody uses it.
+> If the page shows `OFFLINE`, wait about a minute and it will switch to `ONLINE`
+> by itself. The page shows no readings unless a device is sending data.
 
 <!-- Add a screenshot: save it as docs/dashboard.png, then remove this line's comment marks.
 ![Dashboard screenshot](docs/dashboard.png)
