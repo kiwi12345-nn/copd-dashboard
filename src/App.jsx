@@ -178,13 +178,16 @@ export default function App() {
   }
 
   useEffect(() => {
-    loadData();
+    // First load runs in a timeout so state is not set synchronously inside the effect.
+    const first = setTimeout(loadData, 0);
+    const timer = setInterval(loadData, 2000);
 
-    const timer = setInterval(() => {
-      loadData();
-    }, 2000);
-
-    return () => clearInterval(timer);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
+    // loadData is recreated on every render; it only depends on selectedPatientId.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPatientId]);
 
   function handleChangePatient(e) {
