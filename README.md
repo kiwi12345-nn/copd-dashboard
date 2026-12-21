@@ -18,9 +18,9 @@ this page reads them back through the backend's REST API and shows them live.
 > If the page shows `OFFLINE`, wait about a minute and it will switch to `ONLINE`
 > by itself. The page shows no readings unless a device is sending data.
 
-<!-- Add a screenshot: save it as docs/dashboard.png, then remove this line's comment marks.
 ![Dashboard screenshot](docs/dashboard.png)
--->
+
+*Screenshot taken with simulated readings (patient 23, device `DEMO_SIM_01`), not a real patient.*
 
 ```mermaid
 flowchart LR
@@ -91,9 +91,3 @@ The API address comes from `VITE_API_URL` and falls back to `http://localhost:30
   the current backend, so use this dashboard only with demo or simulated data,
   never with real patient data.
 - There are no automated tests yet.
-- The interface text is in Vietnamese.
-- The data is from a prototype and simulator, not clinical data. This project is
-  not a medical device.
-
----
-Ngo Thi Bich Ngoc | [GitHub](https://github.com/kiwi12345-nn) | ngtbng12@gmail.com
