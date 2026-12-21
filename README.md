@@ -92,8 +92,6 @@ The API address comes from `VITE_API_URL` and falls back to `http://localhost:30
   never with real patient data.
 - There are no automated tests yet.
 - The interface text is in Vietnamese.
-- `npm run lint` currently reports one error and one warning from the React Hooks
-  rules in `src/App.jsx`. The build is not affected.
 - The data is from a prototype and simulator, not clinical data. This project is
   not a medical device.
 
